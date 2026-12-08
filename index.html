@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>우리 아이 시간표</title>
+<style>
+/* layout: 상단 시간표 선택 칩, 아래 요일×시간 격자, 입력은 하단 시트 */
+:root{--bg:#fff;--fg:#17181c;--muted:#6d7078;--line:#e1e2e6;--head:#f7f7f9;--ink:#111;--onink:#fff;--err:#c0262d;
+--font:"Noto Sans KR",system-ui,sans-serif;--hour:60px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121316;--fg:#eceef2;--muted:#9a9da6;--line:#30323a;--head:#1a1c21;--ink:#eceef2;--onink:#121316;--err:#ff8a8f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121316;--fg:#eceef2;--muted:#9a9da6;--line:#30323a;--head:#1a1c21;--ink:#eceef2;--onink:#121316;--err:#ff8a8f;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);padding-block:12px 96px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:19px;margin:0;min-width:0;overflow-wrap:anywhere}
+button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+button:disabled{opacity:.45}
+button.primary{background:var(--ink);color:var(--onink);border-color:var(--ink);font-weight:700}
+button.danger{color:var(--err)}
+:focus-visible{outline:2px solid #3b82f6;outline-offset:1px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{border-radius:99px;padding:6px 13px}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--onink);border-color:var(--ink);font-weight:700}
+#status{font-size:12px;color:var(--muted);min-height:1.2em}
+#status.err{color:var(--err)}
+.grid{border:1px solid var(--line);display:grid}
+.dh{background:var(--head);text-align:center;font-weight:700;padding:8px 0;border-bottom:1px solid var(--line);border-left:1px solid var(--line)}
+.dh:first-child{border-left:0}
+.times,.day{position:relative;min-width:0}
+.times div{height:var(--hour);font-size:11px;color:var(--muted);text-align:center;border-top:1px solid var(--line);padding-top:2px;font-variant-numeric:tabular-nums}
+.day{border-left:1px solid var(--line);cursor:pointer;background:repeating-linear-gradient(to bottom,transparent 0 calc(var(--hour) - 1px),var(--line) calc(var(--hour) - 1px) var(--hour))}
+.ev{position:absolute;border:0;border-radius:6px;padding:1px 2px;color:#17181c;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.25;text-align:center;box-shadow:0 1px 3px #0003}
+.ev b{font-size:12px;overflow-wrap:anywhere}
+.ev span{font-size:9.5px;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+#add{position:fixed;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;font-size:30px;line-height:1;padding:0;box-shadow:0 4px 14px #0005}
+dialog{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:14px;width:min(420px,calc(100% - 24px));padding:18px;max-height:90%}
+dialog::backdrop{background:#0008}
+form{display:flex;flex-direction:column;gap:12px}
+h2{font-size:17px;margin:0}
+label,.lab{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+textarea{resize:vertical}
+.contact{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.contact .num{flex-basis:100%;font-size:17px;font-weight:700;user-select:all;color:var(--fg)}
+.contact a.btn,.contact button{flex:1;text-align:center;text-decoration:none;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:9px 8px;font-size:14px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;width:100%;min-width:0}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>label{flex:1;min-width:120px}
+.pick{display:flex;flex-wrap:wrap;gap:6px}
+.pick button{width:40px;height:38px;padding:0}
+.pick button[aria-pressed="true"]{background:var(--ink);color:var(--onink)}
+.pick .sw[aria-pressed="true"]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.sw{border-radius:50%!important;width:36px!important;height:36px!important;color:#17181c!important}
+.chk{flex-direction:row;align-items:center;font-size:14px;color:var(--fg)}
+.chk input{width:auto}
+.msg{color:var(--err);font-size:13px;margin:0}
+.actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.actions .left{margin-right:auto}
+body{margin:0}
+[hidden]{display:none!important}
+.headbtns{display:flex;gap:6px;flex-shrink:0}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header><h1 id="title">시간표</h1><div class="headbtns"><button id="settings" disabled>⚙️ 설정</button><button id="logout" hidden>로그아웃</button></div></header>
+  <nav class="tabs" id="tabs" aria-label="시간표 선택"></nav>
+  <div id="status" role="status">불러오는 중…</div>
+  <div class="grid" id="grid"></div>
+</div>
+<button id="add" class="primary" aria-label="일정 추가" disabled>+</button>
+
+<dialog id="loginDlg"><form id="loginForm" novalidate>
+  <h2>가족 로그인</h2>
+  <label>이메일<input type="email" id="email" autocomplete="username"></label>
+  <label>비밀번호<input type="password" id="password" autocomplete="current-password"></label>
+  <p class="msg" id="loginMsg"></p>
+  <div class="actions"><button class="primary">로그인</button></div>
+</form></dialog>
+
+<dialog id="evDlg"><form id="evForm" novalidate>
+  <h2 id="evHead" tabindex="-1" autofocus>일정 추가</h2>
+  <label>이름<input id="evName" maxlength="30" placeholder="예: 수영"></label>
+  <div class="lab">요일 (여러 개 선택 가능)<div class="pick" id="evDays"></div></div>
+  <div class="row"><label>시작<input type="time" id="evStart" step="300"></label><label>끝<input type="time" id="evEnd" step="300"></label></div>
+  <div class="lab">색상<div class="pick" id="evColors"></div></div>
+  <label>담임선생님 연락처<input type="tel" id="evTel" maxlength="20" placeholder="예: 010-1234-5678" autocomplete="off"></label>
+  <div class="contact" id="evContact" hidden>
+    <a class="num" id="telNum"></a>
+    <a class="btn" id="telCall">📞 전화</a><a class="btn" id="telSms">💬 문자</a><button type="button" id="telCopy">번호 복사</button>
+  </div>
+  <label>비고<textarea id="evMemo" rows="3" maxlength="500" placeholder="예: 준비물, 셔틀 시간"></textarea></label>
+  <p class="msg" id="evMsg"></p>
+  <div class="actions"><button type="button" class="danger left" id="evDel">삭제</button><button type="button" data-close>취소</button><button class="primary">저장</button></div>
+</form></dialog>
+
+<dialog id="setDlg"><form id="setForm" novalidate>
+  <h2 id="setHead">시간표 설정</h2>
+  <label>시간표 이름<input id="setName" maxlength="30" placeholder="예: 2027 여름방학"></label>
+  <label id="copyWrap">일정 가져오기<select id="setCopy"></select></label>
+  <div class="row"><label>시작 시간<select id="setFrom"></select></label><label>끝 시간<select id="setTo"></select></label></div>
+  <label class="chk"><input type="checkbox" id="setSun">일요일 표시</label>
+  <p class="msg" id="setMsg"></p>
+  <div class="actions"><button type="button" class="danger left" id="setDel">시간표 삭제</button><button type="button" data-close>취소</button><button class="primary">저장</button></div>
+</form></dialog>
+
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const DAYS=['월','화','수','목','금','토','일'];
+const COLORS=['#f5c6c6','#ffe3c9','#fff2c4','#d9e8d4','#c9efe6','#c9dde8','#e1dff2','#f4d3ea','#f1e3d7','#dcdcdc'];
+const blank=(name,order)=>({name,order,from:9,to:21,sunday:false,events:[]});
+const DEFAULTS={regular:blank('정규 시간표',1),summer:blank('여름방학',2),winter:blank('겨울방학',3)};
+let stored={},db=null,cur='regular',ready=false;
+try{cur=localStorage.getItem('cur')||cur}catch(e){}
+
+function all(){
+  const m={...DEFAULTS,...stored};
+  return Object.entries(m).filter(([,t])=>!t.deleted).sort((a,b)=>a[1].order-b[1].order);
+}
+const table=()=>{const l=all();let f=l.find(x=>x[0]===cur);if(!f){f=l[0];cur=f[0]}return f[1]};
+const copy=o=>JSON.parse(JSON.stringify(o));
+const mins=s=>{const[h,m]=s.split(':').map(Number);return h*60+m};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function status(text,err){$('status').textContent=text;$('status').className=err?'err':''}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+
+let chain=Promise.resolve();
+function save(id,t){
+  stored[id]=t;render();
+  const body=copy(t);
+  chain=chain.then(async()=>{
+    try{
+      if(db){await db.doc('timetables/'+id).set(body);status('저장됐어요')}
+      else{localStorage.setItem('timetables',JSON.stringify(stored));status('이 브라우저에만 저장됐어요')}
+    }catch(e){status('저장하지 못했어요. 편집 권한과 인터넷 연결을 확인하고 다시 저장해 주세요.',true)}
+  });
+}
+
+function render(){
+  const t=table();
+  $('title').textContent=t.name;
+  $('tabs').replaceChildren(...all().map(([id,x])=>{
+    const b=el('button','',x.name);b.setAttribute('aria-pressed',id===cur);
+    b.onclick=()=>{cur=id;try{localStorage.setItem('cur',id)}catch(e){}render()};return b;
+  }),(()=>{const b=el('button','','+ 새 시간표');b.disabled=!ready;b.onclick=()=>openSet(true);return b})());
+  const n=t.sunday?7:6, g=$('grid');
+  let from=t.from,to=t.to;
+  t.events.forEach(e=>{from=Math.min(from,Math.floor(mins(e.start)/60));to=Math.max(to,Math.ceil(mins(e.end)/60))});
+  g.style.gridTemplateColumns=`36px repeat(${n},minmax(0,1fr))`;
+  g.replaceChildren(el('div','dh',''),...DAYS.slice(0,n).map(d=>el('div','dh',d)));
+  const times=el('div','times');
+  for(let h=from;h<to;h++)times.append(el('div','',h+'시'));
+  g.append(times);
+  const hour=60;
+  for(let d=0;d<n;d++){
+    const col=el('div','day');col.style.height=(to-from)*hour+'px';
+    col.onclick=ev=>{if(!ready||ev.target!==col)return;
+      const h=Math.min(to-1,from+Math.floor(ev.offsetY/hour));openEv(null,d,h)};
+    const list=t.events.filter(e=>e.day===d).sort((a,b)=>mins(a.start)-mins(b.start));
+    // 겹치는 일정은 나란히 배치
+    let group=[],ends=[],groupEnd=0;
+    const flush=()=>{group.forEach(({e,lane})=>{
+      const b=el('button','ev'),s=mins(e.start),f=mins(e.end),h=(f-s)/60*hour;
+      b.style.cssText=`top:${(s/60-from)*hour+1}px;height:${Math.max(h-2,16)}px;left:calc(${lane/ends.length*100}% + 1px);width:calc(${100/ends.length}% - 2px);background:${COLORS[e.color]||COLORS[0]}`;
+      b.setAttribute('aria-label',`${DAYS[d]}요일 ${e.name} ${e.start}-${e.end}`);
+      b.append(el('b','',e.name));
+      if(h>=34)b.append(el('span','',e.start+'~'),el('span','',e.end));
+      b.disabled=!ready;b.onclick=()=>openEv(e);col.append(b);
+    });group=[];ends=[]};
+    list.forEach(e=>{
+      const s=mins(e.start);
+      if(group.length&&s>=groupEnd)flush();
+      let lane=ends.findIndex(x=>x<=s);if(lane<0)lane=ends.length;
+      ends[lane]=mins(e.end);groupEnd=Math.max(group.length?groupEnd:0,mins(e.end));group.push({e,lane});
+    });
+    flush();g.append(col);
+  }
+  $('add').disabled=$('settings').disabled=!ready;
+}
+
+let editing=null,days=new Set(),color=0,tableId='';
+function drawPickers(){
+  const n=table().sunday?7:6;
+  $('evDays').replaceChildren(...DAYS.slice(0,n).map((d,i)=>{
+    const b=el('button','',d);b.type='button';b.setAttribute('aria-pressed',days.has(i));
+    b.onclick=()=>{days.has(i)?days.delete(i):days.add(i);drawPickers()};return b}));
+  $('evColors').replaceChildren(...COLORS.map((c,i)=>{
+    const b=el('button','sw',i===color?'✓':'');b.type='button';b.style.background=c;
+    b.setAttribute('aria-label','색상 '+(i+1));b.setAttribute('aria-pressed',i===color);
+    b.onclick=()=>{color=i;drawPickers()};return b}));
+}
+const pad=h=>String(h).padStart(2,'0')+':00';
+function openEv(e,day,h){
+  editing=e;tableId=cur;
+  // 같은 이름·시간·색의 일정은 요일을 묶어서 수정
+  days=new Set(e?table().events.filter(x=>x.group===e.group).map(x=>x.day):day!=null?[day]:[]);
+  color=e?e.color:0;
+  $('evHead').textContent=e?'일정 수정':'일정 추가';
+  $('evName').value=e?e.name:'';
+  $('evStart').value=e?e.start:pad(h??14);
+  $('evEnd').value=e?e.end:(h===23?'23:55':pad((h??14)+1));
+  $('evTel').value=e?.tel||'';$('evMemo').value=e?.memo||'';showContact();
+  $('evDel').hidden=!e;$('evDel').textContent='삭제';$('evMsg').textContent='';
+  drawPickers();$('evDlg').showModal();
+}
+$('evForm').onsubmit=ev=>{
+  ev.preventDefault();
+  const name=$('evName').value.trim(),start=$('evStart').value,end=$('evEnd').value;
+  const tel=$('evTel').value.trim(),memo=$('evMemo').value.trim();
+  const msg=!name?'이름을 입력해 주세요.':!days.size?'요일을 선택해 주세요.':!start||!end||mins(end)<=mins(start)?'끝 시간은 시작 시간보다 늦어야 해요.':'';
+  if(msg){$('evMsg').textContent=msg;return}
+  const t=copy({...DEFAULTS,...stored}[tableId]),group=editing?editing.group:uid();
+  t.events=t.events.filter(x=>x.group!==group);
+  days.forEach(day=>t.events.push({group,day,name,start,end,color,tel,memo}));
+  $('evDlg').close();save(tableId,t);
+};
+function twice(btn,fn){btn.onclick=()=>{if(btn.dataset.armed){delete btn.dataset.armed;fn()}else{btn.dataset.armed=1;btn.textContent='한 번 더 누르면 삭제';}}}
+twice($('evDel'),()=>{
+  const t=copy({...DEFAULTS,...stored}[tableId]);
+  t.events=t.events.filter(x=>x.group!==editing.group);
+  $('evDlg').close();save(tableId,t);
+});
+
+function showContact(){
+  const shown=$('evTel').value.trim(),num=shown.replace(/[^0-9+*#]/g,'');
+  $('evContact').hidden=num.length<3;
+  $('telNum').textContent=shown;
+  $('telNum').href=$('telCall').href='tel:'+encodeURIComponent(num);
+  $('telSms').href='sms:'+encodeURIComponent(num);
+  $('telCopy').textContent='번호 복사';
+}
+$('evTel').oninput=showContact;
+$('telCopy').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('evTel').value.trim());$('telCopy').textContent='복사됐어요'}
+  catch(e){getSelection().selectAllChildren($('telNum'));$('telCopy').textContent='길게 눌러 복사'}
+};
+
+let isNew=false;
+for(let h=0;h<=24;h++){if(h<24)$('setFrom').add(new Option(h+'시',h));if(h>0)$('setTo').add(new Option(h+'시',h))}
+function openSet(fresh){
+  isNew=fresh;tableId=cur;const t=fresh?blank('',0):table();
+  $('setHead').textContent=fresh?'새 시간표':'시간표 설정';
+  $('setName').value=t.name;$('setFrom').value=t.from;$('setTo').value=t.to;$('setSun').checked=t.sunday;
+  $('copyWrap').hidden=!fresh;
+  $('setCopy').replaceChildren(new Option('빈 시간표로 시작',''),...all().map(([id,x])=>new Option(x.name+' 복사',id)));
+  $('setDel').hidden=fresh||all().length<2;delete $('setDel').dataset.armed;$('setDel').textContent='시간표 삭제';
+  $('setMsg').textContent='';$('setDlg').showModal();
+}
+$('setForm').onsubmit=ev=>{
+  ev.preventDefault();
+  const name=$('setName').value.trim(),from=+$('setFrom').value,to=+$('setTo').value;
+  const msg=!name?'시간표 이름을 입력해 주세요.':to<=from?'끝 시간은 시작 시간보다 늦어야 해요.':'';
+  if(msg){$('setMsg').textContent=msg;return}
+  const m={...DEFAULTS,...stored};
+  let t,id=tableId;
+  if(isNew){
+    id=uid();const src=m[$('setCopy').value];
+    t={...blank(name,Date.now()),events:src?copy(src.events):[]};cur=id;
+  }else t=copy(m[id]);
+  Object.assign(t,{name,from,to,sunday:$('setSun').checked||t.events.some(e=>e.day===6)});
+  $('setDlg').close();save(id,t);
+};
+twice($('setDel'),()=>{
+  const t={...copy({...DEFAULTS,...stored}[tableId]),deleted:true,events:[]};
+  $('setDlg').close();save(tableId,t);
+});
+
+$('add').onclick=()=>openEv(null);
+$('settings').onclick=()=>openSet(false);
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+
+function local(){
+  try{stored=JSON.parse(localStorage.getItem('timetables'))||{}}catch(e){stored={}}
+  ready=true;status('이 휴대폰에만 저장돼요 (가족 공유 설정 전)');render();
+}
+async function shared(config){
+  status('불러오는 중…');
+  const base='https://www.gstatic.com/firebasejs/13.4.0/';
+  const [A,U,F]=await Promise.all(['app','auth','firestore'].map(n=>import(base+'firebase-'+n+'.js')));
+  const app=A.initializeApp(config),auth=U.getAuth(app),store=F.getFirestore(app);
+  let stop=null;
+  $('loginDlg').oncancel=e=>e.preventDefault();
+  $('loginForm').onsubmit=async e=>{
+    e.preventDefault();$('loginMsg').textContent='';
+    try{await U.signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('password').value=''}
+    catch(err){$('loginMsg').textContent=err.code==='auth/network-request-failed'?'인터넷 연결을 확인해 주세요.':'로그인하지 못했어요. 이메일과 비밀번호를 확인해 주세요.'}
+  };
+  $('logout').onclick=()=>U.signOut(auth);
+  U.onAuthStateChanged(auth,user=>{
+    if(stop){stop();stop=null}
+    ready=false;stored={};db=null;
+    document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+    $('logout').hidden=!user;render();
+    if(!user){status('로그인이 필요해요');$('loginDlg').showModal();return}
+    status('불러오는 중…');
+    const col=F.collection(store,'users',user.uid,'timetables');
+    db={doc:path=>({set:data=>F.setDoc(F.doc(col,path.split('/')[1]),data)})};
+    stop=F.onSnapshot(col,snap=>{
+      stored={};snap.docs.forEach(x=>stored[x.id]=x.data());
+      if(!ready){ready=true;status('빈 칸을 누르면 일정을 추가할 수 있어요')}
+      render();
+    },()=>status('시간표를 불러오지 못했어요. Firestore 규칙 설정을 확인해 주세요.',true));
+  });
+}
+render();
+const config=typeof firebaseConfig==='undefined'?undefined:firebaseConfig;
+if(config===null)local();
+else if(config)shared(config).catch(()=>status('연결하지 못했어요. 인터넷과 config.js 내용을 확인하고 새로고침해 주세요.',true));
+else status('config.js를 읽지 못했어요. 파일을 올렸는지, 붙여넣은 내용이 맞는지 확인해 주세요.',true);
+</script>
+</body>
+</html>
